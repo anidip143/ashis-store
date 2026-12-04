@@ -1,0 +1,25 @@
+{
+  "name": "ashis-store",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "concurrently -k \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w frontend",
+    "test": "npm test -w backend",
+    "lint": "eslint frontend/src backend/src backend/test shared",
+    "seed": "npm run seed -w backend",
+    "db:dev": "node backend/src/local-db.js",
+    "local": "node backend/src/local-db.js --serve",
+    "setup": "node backend/src/setup.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "eslint": "^9.30.0",
+    "eslint-plugin-react": "^7.37.5",
+    "globals": "^16.2.0"
+  }
+}
