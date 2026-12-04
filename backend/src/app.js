@@ -1,4 +1,5 @@
 import express from "express";
+import mongoose from "mongoose";
 import helmet from "helmet";
 import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
@@ -12,6 +13,7 @@ import { errors, fail } from "./middleware/security.js";
 import { onlineEnabled } from "./config.js";
 import { id } from "./utils/validate.js";
 export const app = express();
+if (process.env.RENDER === "true") app.set("trust proxy", 1);
 app.use(
   helmet({
     contentSecurityPolicy: {
@@ -29,6 +31,11 @@ app.use(express.json({ limit: "64kb" }));
 app.use((req, res, next) => {
   req.body ??= {};
   next();
+});
+app.get("/api/health", (req, res) => {
+  const ready = mongoose.connection.readyState === 1;
+  res.set("Cache-Control", "no-store");
+  res.status(ready ? 200 : 503).json({ status: ready ? "ready" : "unavailable" });
 });
 app.get("/api/products", products);
 app.get("/api/products/:id", async (req, res) => {

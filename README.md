@@ -4,7 +4,22 @@ Fresh Groceries, Delivered to Your Doorstep.
 
 A React and Express grocery storefront backed by MongoDB. The sample catalogue includes 36 Indian groceries across 12 categories, with local product photography, INR pricing, weights and inventory.
 
-## Quick start
+## Publish the working store
+
+This repository includes a Render Blueprint in `render.yaml`. Render serves the built React website, admin dashboard and Express API at one HTTPS address. MongoDB Atlas stores the database separately. GitHub stores the source code. GitHub Pages prohibits using its hosting for an e-commerce business.
+
+1. Create a MongoDB Atlas cluster and a database user with read/write access to the `ashis_store` database. Obtain the Node.js connection URI and specify `/ashis_store` before the query string. Percent-encode special characters in the database password when including it in a URI.
+2. Use [Deploy to Render](https://render.com/deploy?repo=https://github.com/anidip143/ashis-store) to create the service from this repository. The Blueprint requests `MONGODB_URI`, `ADMIN_EMAIL` and a new `ADMIN_PASSWORD` (12–72 bytes). Enter these in Render's private environment settings. Render generates the JWT secret.
+3. In the Render service's Connect menu, find its outbound IP ranges. Add these ranges to the Atlas project network access list, then deploy or retry the service. Use the same region for the web service and database where available.
+4. Once the service is healthy, open its `https://…onrender.com` address. The shop is at `/`, admin at `/admin` and deliveries at `/deliveries`. Sign in with the admin credentials supplied to Render.
+
+The first hosted startup inserts the sample catalogue and creates the admin account, then records completion in MongoDB. Future restarts skip initialization, preserving deleted products and existing store changes. The local development database is separate. Local customer accounts, orders and settings are not uploaded by this deployment.
+
+The Blueprint selects the free instance for an initial preview and disables automatic deployments. Free instances sleep after inactivity and may take about a minute to wake. For a store taking real orders, select an appropriate always-on plan in Render after reviewing its price. All phones must open the hosted HTTPS address to share delivery locations across devices.
+
+Source references: [Render Blueprint specification](https://render.com/docs/blueprint-spec), [Render free instance limitations](https://render.com/docs/free), [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
+
+## Run on your computer
 
 Use Node.js 22.12 or newer and npm. Run these commands from the project root. In Windows PowerShell, use `npm.cmd` if the machine blocks npm's PowerShell script.
 

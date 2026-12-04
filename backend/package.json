@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
+    "start:hosted": "node src/hosted.js",
     "seed": "node src/seed.js",
     "test": "node --test test/*.test.js"
   },
