@@ -26,7 +26,12 @@ export const User = model(
     {
       name: requiredText,
       email: { ...requiredText, lowercase: true, unique: true },
-      passwordHash: { type: String, select: false, required: true },
+      passwordHash: {
+        type: String,
+        select: false,
+        required() { return !this.googleSub; },
+      },
+      googleSub: { type: String, unique: true, sparse: true },
       role: {
         type: String,
         enum: ["customer", "admin", "rider"],
@@ -34,8 +39,26 @@ export const User = model(
       },
       wishlist: [{ type: Schema.Types.ObjectId, ref: "Product" }],
     },
-    { timestamps: true },
+    {
+      timestamps: true,
+      toJSON: {
+        transform(_doc, value) {
+          value.googleConnected = Boolean(value.googleSub);
+          delete value.googleSub;
+          delete value.passwordHash;
+          return value;
+        },
+      },
+    },
   ),
+);
+export const GoogleChallenge = model(
+  "GoogleChallenge",
+  new Schema({
+    _id: String,
+    nonce: { type: String, required: true },
+    expiresAt: { type: Date, required: true, expires: 0 },
+  }),
 );
 export const Category = model(
   "Category",

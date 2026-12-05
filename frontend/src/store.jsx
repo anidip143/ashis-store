@@ -78,6 +78,7 @@ export function Store({ children }) {
     setUser(data.user);
   }
   function logout() {
+    window.google?.accounts?.id?.disableAutoSelect();
     localStorage.removeItem("store-token");
     setUser(null);
   }

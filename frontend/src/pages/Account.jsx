@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import { LockKeyhole, MapPin, UserRound, Heart, Package } from "lucide-react";
 import { api, message, useStore } from "../store";
 import { Field, Loading } from "../components";
+import { GoogleSignIn } from "../GoogleSignIn";
 export function Gate({ children, admin = false }) {
   const { user, authBusy } = useStore(),
     loc = useLocation();
@@ -26,6 +27,15 @@ export function Auth() {
     { signIn } = useStore(),
     nav = useNavigate(),
     loc = useLocation();
+  function completeSignIn(data) {
+    signIn(data);
+    nav(
+      loc.state?.from ||
+        { admin: "/admin", rider: "/deliveries" }[data.user.role] ||
+        "/profile",
+      { replace: true },
+    );
+  }
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
@@ -36,13 +46,7 @@ export function Auth() {
         "/auth/" + (register ? "register" : "login"),
         b,
       );
-      signIn(data);
-      nav(
-        loc.state?.from ||
-          { admin: "/admin", rider: "/deliveries" }[data.user.role] ||
-          "/profile",
-        { replace: true },
-      );
+      completeSignIn(data);
     } catch (err) {
       setError(message(err));
     } finally {
@@ -80,8 +84,10 @@ export function Auth() {
           {busy ? "Please wait…" : register ? "Create account" : "Sign in"}
         </button>
       </form>
+      <GoogleSignIn onSuccess={completeSignIn} onBusyChange={setBusy} disabled={busy} />
       <button
         className="plain"
+        disabled={busy}
         onClick={() => {
           setRegister(!register);
           setError("");
@@ -194,6 +200,12 @@ export function Profile() {
             <Field label="Full name" name="name" defaultValue={user.name} />
             <button className="secondary">Save name</button>
           </form>
+          {user.googleConnected ? <p className="green">Google account connected</p> : (
+            <GoogleSignIn link onSuccess={(data) => {
+              setUser(data.user);
+              toast.success("Google connected. You can now use Continue with Google.");
+            }} />
+          )}
           <div className="profile-links">
             <Link to="/orders">
               <Package /> My orders

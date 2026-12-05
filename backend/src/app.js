@@ -16,12 +16,15 @@ export const app = express();
 if (process.env.RENDER === "true") app.set("trust proxy", 1);
 app.use(
   helmet({
+    crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
+    referrerPolicy: { policy: "strict-origin-when-cross-origin" },
     contentSecurityPolicy: {
       directives: {
         "img-src": ["'self'", "https:", "data:"],
-        "script-src": ["'self'", "https://checkout.razorpay.com"],
-        "frame-src": ["'self'", "https://*.razorpay.com"],
-        "connect-src": ["'self'", "https://*.razorpay.com"],
+        "script-src": ["'self'", "https://checkout.razorpay.com", "https://accounts.google.com/gsi/client"],
+        "frame-src": ["'self'", "https://*.razorpay.com", "https://accounts.google.com/gsi/"],
+        "connect-src": ["'self'", "https://*.razorpay.com", "https://accounts.google.com/gsi/"],
+        "style-src": ["'self'", "'unsafe-inline'", "https://accounts.google.com/gsi/style"],
         "upgrade-insecure-requests": null,
       },
     },

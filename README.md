@@ -52,12 +52,29 @@ Individual commands are `npm run dev -w frontend` for Vite, `npm run dev -w back
 | ADMIN_EMAIL, ADMIN_PASSWORD | Development admin credentials used by the seed script. Supply both to create an administrator. Password length must be at least 12 characters and at most 72 UTF-8 bytes. |
 | PORT | Express HTTP port, default 5000. Update the Vite proxy target if changing the API port during development. |
 | RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET | Optional Razorpay test credentials. The key ID must start with `rzp_test_`. |
+| GOOGLE_CLIENT_ID | Optional Google OAuth **Web application** client ID. Enables Continue with Google. The public ID is fetched from the backend at runtime; no Google client secret or frontend environment variable is needed. |
 
 The seed preserves existing matching catalogue records, settings and passwords. Customer registration always creates a customer role. The seed refuses to promote an existing customer account by email.
 
 In **Admin → Store settings**, enter the shop's actual phone, email, street address and social profile URLs. The footer displays the contact channels you configure. Default delivery PIN codes are 700001, 700002 and 700003. The sample minimum order is ₹99, delivery costs ₹30, and orders of ₹499 or more qualify for free delivery. All three amounts and the PIN list are editable.
 
 ## Shopping and fulfilment
+
+### Enable Continue with Google
+
+The login and registration screen supports Google's official sign-in button. It stays hidden until `GOOGLE_CLIENT_ID` is configured, so password login continues working without Google setup.
+
+1. Open [Google Auth Platform](https://console.cloud.google.com/auth/clients), create or select a project, and complete the Branding setup using your store name and support email. Choose the appropriate Audience (External for public shoppers). If the app is in Testing, add your own Google account under Test users. Follow any publishing or verification steps shown by Google before opening it to all shoppers. Only the basic email, profile and OpenID identity information is used.
+2. In **Clients → Create client**, choose **Web application**. Add `https://ashis-store-zwxf.onrender.com` under **Authorized JavaScript origins**, without a path or trailing slash. Add your custom domain's origin if you later use one. This implementation uses a popup and JavaScript callback, so it needs no authorized redirect URI.
+3. For local testing, also add `http://localhost`, `http://localhost:5000` and `http://localhost:5173`. Open the app using `localhost` when testing Google sign-in.
+4. Copy the **Client ID** ending in `.apps.googleusercontent.com`. Set `GOOGLE_CLIENT_ID` in Render's service **Environment**, then save and redeploy. For local development put the same variable in `backend/.env` and restart the backend. Do not copy a client secret into the frontend or repository.
+5. Open `/login` and choose **Continue with Google**. New Google users become customers. Returning Google users reuse their existing wishlist, addresses and orders. Sign out and sign in again to check the real Google flow.
+
+Existing password users, including the owner and delivery staff, first sign in with their password, then open **Your Profile** and use the Google button to connect the Google account with the same email. Email matching alone never links or promotes accounts. Existing passwords remain valid after linking. Google-only accounts sign in with Google and do not have a store password.
+
+The API verifies Google's signature, audience, issuer, expiry, verified email and a one-use, browser-bound nonce. Challenges expire after ten minutes and are removed from MongoDB by a TTL index. Provider credentials are never stored. Google account IDs are stored privately to recognize returning users. HTTPS, secure HttpOnly cookies and same-site cookies protect the hosted flow. If the Google popup is closed, email sign-in remains available; if loading or verification fails, the user can retry.
+
+If Google reports `origin_mismatch` or an invalid client, check that the exact origin in the address bar is registered on the same Web application client, then wait for Google's configuration to propagate. Browser blockers must allow `accounts.google.com/gsi/` to load the official button. See [Google's setup instructions](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) and [server token verification](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token).
 
 - Browse or search the catalogue, filter by category and maximum price, sort results, inspect product details and save a wishlist. The cart persists in browser storage. Wishlists, addresses and orders belong to the signed-in customer.
 - Checkout validates the mobile number, address, PIN, minimum order, product availability and stock on the API. The server reads current prices and calculates the merchandise subtotal, discount, delivery charge and final payable amount. Order creation and inventory deductions share a transaction. A checkout reference prevents duplicate orders on retries.
@@ -114,6 +131,7 @@ The map checks for updates every five seconds and displays the timestamp of the 
 | --- | --- |
 | Public | GET /api/products, /api/products/:id, /api/categories, /api/settings, /api/serviceability/:pin |
 | Public authentication | POST /api/auth/register, /api/auth/login |
+| Google authentication | GET /api/auth/google (configuration and browser challenge), POST /api/auth/google (verified sign-in), POST /api/auth/google/link (authenticated account linking) |
 | Customer | GET/PATCH /api/me, PUT /api/me/wishlist/:id, GET/POST /api/addresses, PUT/DELETE /api/addresses/:id |
 | Checkout | POST /api/orders/quote, POST /api/orders, GET /api/orders |
 | Online test payments | POST /api/orders/:id/payment, POST /api/orders/:id/verify |

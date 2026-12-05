@@ -1,26 +1,12 @@
 import { Router } from "express";
 import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
 import rateLimit from "express-rate-limit";
 import { User, Address, Product } from "../models/index.js";
 import { auth, fail } from "../middleware/security.js";
 import { str, id, address } from "../utils/validate.js";
+import { session } from "../services/session.js";
+import { googleAuth } from "./google.js";
 export const account = Router();
-function session(user) {
-  return {
-    token: jwt.sign({ sub: user.id }, process.env.JWT_SECRET, {
-      expiresIn: "7d",
-      algorithm: "HS256",
-    }),
-    user: {
-      _id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      wishlist: user.wishlist,
-    },
-  };
-}
 account.use(
   "/auth",
   rateLimit({
@@ -29,6 +15,7 @@ account.use(
     message: { message: "Too many attempts. Try again later." },
   }),
 );
+account.use("/auth/google", googleAuth);
 account.post("/auth/register", async (req, res) => {
   const name = str(req.body.name, "name"),
     email = str(req.body.email, "email").toLowerCase(),
@@ -53,6 +40,7 @@ account.post("/auth/login", async (req, res) => {
   }).select("+passwordHash");
   if (
     !user ||
+    !user.passwordHash ||
     typeof req.body.password !== "string" ||
     !(await bcrypt.compare(req.body.password, user.passwordHash))
   )
